@@ -1,0 +1,16 @@
+#pragma once
+
+#define IDD_WIDTH_SETTINGS 100
+#define IDI_TASKBAR_WIDTH 101
+#define IDC_WIDTH_70 108
+#define IDC_WIDTH_80 109
+#define IDC_WIDTH_90 110
+#define IDC_WIDTH_100 111
+#define IDC_WIDTH_110 112
+#define IDC_WIDTH_120 113
+#define IDC_SIGN_IN 120
+#define IDC_WIDTH_STATUS 121
+#define IDC_PREVIEW 130
+#define IDC_KEEP 131
+#define IDC_RESTORE 132
+#define IDC_CANCEL_PREVIEW 133

@@ -1,0 +1,51 @@
+#include <windows.h>
+#include "Resource.h"
+
+1 RT_MANIFEST "TaskbarWidth.manifest"
+IDI_TASKBAR_WIDTH ICON "TaskbarWidth.ico"
+
+IDD_WIDTH_SETTINGS DIALOGEX 0, 0, 330, 192
+STYLE DS_SETFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_APPWINDOW
+CAPTION "Simple Windows 11 TaskBar resize"
+FONT 10, "Segoe UI", 400, 0, 1
+BEGIN
+    GROUPBOX      "Taskbar width (DIP)", -1, 12, 8, 306, 64
+    AUTORADIOBUTTON "70", IDC_WIDTH_70, 24, 24, 90, 14, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "80", IDC_WIDTH_80, 122, 24, 90, 14
+    AUTORADIOBUTTON "90", IDC_WIDTH_90, 220, 24, 90, 14
+    AUTORADIOBUTTON "100", IDC_WIDTH_100, 24, 46, 90, 14
+    AUTORADIOBUTTON "110", IDC_WIDTH_110, 122, 46, 90, 14
+    AUTORADIOBUTTON "120", IDC_WIDTH_120, 220, 46, 90, 14
+    AUTOCHECKBOX  "Apply this size at sign-in", IDC_SIGN_IN, 14, 81, 261, 15, WS_GROUP | WS_TABSTOP
+    LTEXT         "Click Keep this size to save your choice.", -1, 26, 99, 254, 12
+    LTEXT         "", IDC_WIDTH_STATUS, 14, 119, 304, 31
+    DEFPUSHBUTTON "Preview", IDC_PREVIEW, 12, 158, 43, 21, WS_GROUP
+    PUSHBUTTON    "Cancel preview", IDC_CANCEL_PREVIEW, 60, 158, 67, 21, WS_DISABLED
+    PUSHBUTTON    "Keep this size", IDC_KEEP, 132, 158, 62, 21
+    PUSHBUTTON    "Windows default (160)", IDC_RESTORE, 199, 158, 82, 21
+    PUSHBUTTON    "Close", IDCANCEL, 286, 158, 32, 21
+END
+
+1 VERSIONINFO
+FILEVERSION 0,2,0,0
+PRODUCTVERSION 0,2,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Simple Windows 11 TaskBar resize"
+            VALUE "FileVersion", "0.2.0"
+            VALUE "OriginalFilename", "TaskbarWidth.exe"
+            VALUE "ProductName", "Simple Windows 11 TaskBar resize"
+            VALUE "ProductVersion", "0.2.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
