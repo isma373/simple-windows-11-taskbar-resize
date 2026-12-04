@@ -1,11 +1,13 @@
 # Simple Windows 11 TaskBar resize
 
-Simple Windows 11 TaskBar resize is a portable utility for narrowing the native left-side Windows taskbar. Version 0.3.0 is a compatibility preview.
+Simple Windows 11 TaskBar resize is a portable utility for narrowing the native left-side Windows taskbar. Version 0.4.0 is a compatibility preview.
+
+![Three equal screens show a left taskbar narrowing from the Windows default of 160 DIP to 120 and 90 DIP. The available work area grows as the taskbar narrows.](assets/taskbar-widths.png)
 
 ## Run it
 
-1. Download `TaskbarWidth-0.3.0-x64.zip` from [Releases](https://github.com/isma373/simple-windows-11-taskbar-resize/releases) and extract it to a folder you can keep. Keep `TaskbarWidth.exe` and `TaskbarWidthExplorer.dll` together.
-2. Open `TaskbarWidth.exe` and select **70**, **80**, **90**, **100**, **110**, or **120** DIP (Windows logical pixels).
+1. Download `TaskbarWidth-0.4.0-x64.zip` from [Releases](https://github.com/isma373/simple-windows-11-taskbar-resize/releases) and extract it to a folder you can keep. Keep `TaskbarWidth.exe` and `TaskbarWidthExplorer.dll` together.
+2. Open `TaskbarWidth.exe` and select **70**, **80**, **90**, **100**, **110**, or **120** DIP (Windows logical pixels). The diagrams show how much space each width leaves for your windows. Click a diagram or its number to select it.
 3. Use **Preview** to try the size for up to 15 seconds. Click **Cancel preview** or press **Esc** to end it early. Either way, Windows returns to its default width and the saved sign-in choice is preserved.
 4. Click **Keep this size** to apply it for this session. To have it reapplied automatically, check **Apply at sign-in and after Explorer restarts** before clicking **Keep this size**.
 5. To undo the change, click **Windows default (160)**. The original width is 160 DIP for the supported labeled taskbar. This button also removes the sign-in shortcut and stops recovery. If Windows is still using the helper DLL, sign out before deleting the extracted folder.
@@ -23,7 +25,7 @@ If you move the app, reopen it from the new location and save the width with **A
 This preview is unsigned. Windows may show a SmartScreen warning or block it under your security settings. Check the source of the download before running it. The SHA-256 checksum lets you verify that your copy matches the published ZIP. It does not identify the publisher.
 
 ```powershell
-Get-FileHash .\TaskbarWidth-0.3.0-x64.zip -Algorithm SHA256
+Get-FileHash .\TaskbarWidth-0.4.0-x64.zip -Algorithm SHA256
 ```
 
 Compare the result with `SHA256SUMS.txt`. A separate source ZIP contains the code, build scripts, and test tools for this version.

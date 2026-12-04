@@ -34,6 +34,7 @@ $sourceFiles = @(
     'LICENSE',
     'Package.ps1',
     'README.md',
+    'assets/taskbar-widths.png',
     'src/ExplorerObserver.h',
     'src/ExplorerRecovery.h',
     'src/NativeWidth.h',
@@ -56,15 +57,15 @@ $sourceFiles = @(
     'tests/TaskbarSandbox.wsb'
 )
 
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-function Write-ReleaseZip($path, $root, $entries) {
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+function Write-ReleaseZip($path, $files) {
     $stream = [IO.File]::Open($path, [IO.FileMode]::Create)
     try {
         $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Create, $true)
         try {
-            foreach ($entry in $entries) {
+            foreach ($entry in $files.GetEnumerator()) {
                 [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-                    $zip, (Join-Path $root $entry), $entry, [IO.Compression.CompressionLevel]::Optimal)
+                    $zip, $entry.Value, $entry.Key, [IO.Compression.CompressionLevel]::Optimal)
             }
         } finally {
             $zip.Dispose()
@@ -74,8 +75,19 @@ function Write-ReleaseZip($path, $root, $entries) {
     }
 }
 
-Compress-Archive -LiteralPath $app,$helper,$readme,$license -DestinationPath $binaryZip -Force
-Write-ReleaseZip $sourceZip $PSScriptRoot $sourceFiles
+$binaryEntries = [ordered]@{
+    'TaskbarWidth.exe' = $app
+    'TaskbarWidthExplorer.dll' = $helper
+    'README.md' = $readme
+    'LICENSE' = $license
+    'assets/taskbar-widths.png' = Join-Path $PSScriptRoot 'assets/taskbar-widths.png'
+}
+$sourceEntries = [ordered]@{}
+foreach ($file in $sourceFiles) {
+    $sourceEntries[$file] = Join-Path $PSScriptRoot $file
+}
+Write-ReleaseZip $binaryZip $binaryEntries
+Write-ReleaseZip $sourceZip $sourceEntries
 Get-FileHash -LiteralPath $binaryZip,$sourceZip -Algorithm SHA256 |
     ForEach-Object { '{0}  {1}' -f $_.Hash.ToLowerInvariant(), (Split-Path -Leaf $_.Path) } |
     Set-Content -LiteralPath (Join-Path $dist 'SHA256SUMS.txt') -Encoding Ascii
