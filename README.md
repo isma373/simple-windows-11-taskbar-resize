@@ -4,6 +4,8 @@ Simple Windows 11 TaskBar resize is a portable utility for narrowing the native 
 
 ![Three equal screens show a left taskbar narrowing from the Windows default of 160 DIP to 120 and 90 DIP. The available work area grows as the taskbar narrows.](assets/taskbar-widths.png)
 
+![The app window showing six selectable taskbar-width diagrams, with 90 DIP selected.](assets/taskbar-front-end.png)
+
 ## Run it
 
 1. Download `TaskbarWidth-0.4.0-x64.zip` from [Releases](https://github.com/isma373/simple-windows-11-taskbar-resize/releases) and extract it to a folder you can keep. Keep `TaskbarWidth.exe` and `TaskbarWidthExplorer.dll` together.

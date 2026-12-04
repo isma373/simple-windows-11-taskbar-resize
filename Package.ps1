@@ -35,6 +35,7 @@ $sourceFiles = @(
     'Package.ps1',
     'README.md',
     'assets/taskbar-widths.png',
+    'assets/taskbar-front-end.png',
     'src/ExplorerObserver.h',
     'src/ExplorerRecovery.h',
     'src/NativeWidth.h',
@@ -81,6 +82,7 @@ $binaryEntries = [ordered]@{
     'README.md' = $readme
     'LICENSE' = $license
     'assets/taskbar-widths.png' = Join-Path $PSScriptRoot 'assets/taskbar-widths.png'
+    'assets/taskbar-front-end.png' = Join-Path $PSScriptRoot 'assets/taskbar-front-end.png'
 }
 $sourceEntries = [ordered]@{}
 foreach ($file in $sourceFiles) {
