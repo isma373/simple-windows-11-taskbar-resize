@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Resource.h"
+#include <algorithm>
 #include <process.h>
 
 namespace {
@@ -10,13 +11,46 @@ constexpr UINT_PTR countdownTimer = 1;
 
 struct WidthChoice {
     int control;
+    int sketch;
     LONG width;
 };
 
 constexpr WidthChoice widthChoices[]{
-    {IDC_WIDTH_70, 70}, {IDC_WIDTH_80, 80}, {IDC_WIDTH_90, 90},
-    {IDC_WIDTH_100, 100}, {IDC_WIDTH_110, 110}, {IDC_WIDTH_120, 120}
+    {IDC_WIDTH_70, IDC_SKETCH_70, 70}, {IDC_WIDTH_80, IDC_SKETCH_80, 80},
+    {IDC_WIDTH_90, IDC_SKETCH_90, 90}, {IDC_WIDTH_100, IDC_SKETCH_100, 100},
+    {IDC_WIDTH_110, IDC_SKETCH_110, 110}, {IDC_WIDTH_120, IDC_SKETCH_120, 120}
 };
+
+void DrawWidthSketch(HWND dialog, const DRAWITEMSTRUCT& item, const WidthChoice& choice) noexcept {
+    const HDC canvas = item.hDC;
+    const bool selected = IsDlgButtonChecked(dialog, choice.control) == BST_CHECKED;
+    const auto paint = [canvas](const RECT& bounds, int color) {
+        FillRect(canvas, &bounds, GetSysColorBrush(color));
+    };
+    const int unit = (std::max)(1, MulDiv(2, GetDpiForWindow(dialog), 96));
+    paint(item.rcItem, selected ? COLOR_HIGHLIGHT : COLOR_3DSHADOW);
+
+    RECT screen = item.rcItem;
+    InflateRect(&screen, -unit, -unit);
+    paint(screen, COLOR_WINDOW);
+    // All sketches share one frame and scale, so the colored strip is comparable.
+    const LONG barRight = screen.left + MulDiv(screen.right - screen.left, choice.width, 400);
+    paint({screen.left, screen.top, barRight, screen.bottom}, COLOR_HIGHLIGHT);
+    for (int row = 0; row < 3; ++row) {
+        const LONG top = screen.top + (2 + 3 * row) * unit;
+        paint({screen.left + 2 * unit, top, screen.left + 4 * unit, top + 2 * unit},
+              COLOR_HIGHLIGHTTEXT);
+    }
+
+    const RECT window{barRight + 3 * unit, screen.top + 2 * unit,
+                      screen.right - 3 * unit, screen.bottom - 2 * unit};
+    paint(window, COLOR_BTNFACE);
+    paint({window.left, window.top, window.right, window.top + 2 * unit}, COLOR_3DSHADOW);
+}
+
+void RedrawWidthSketches(HWND dialog) noexcept {
+    for (const auto& choice : widthChoices) InvalidateRect(GetDlgItem(dialog, choice.sketch), nullptr, FALSE);
+}
 
 struct WidthSettings {
     HWND dialog = nullptr;
@@ -32,7 +66,10 @@ struct WidthSettings {
 
 void EnableActions(const WidthSettings& settings, bool compatible) noexcept {
     const bool ready = !settings.worker;
-    for (const auto& choice : widthChoices) EnableWindow(GetDlgItem(settings.dialog, choice.control), ready && compatible);
+    for (const auto& choice : widthChoices) {
+        EnableWindow(GetDlgItem(settings.dialog, choice.control), ready && compatible);
+        EnableWindow(GetDlgItem(settings.dialog, choice.sketch), ready && compatible);
+    }
     for (const int id : {IDC_SIGN_IN, IDC_PREVIEW, IDC_KEEP}) {
         EnableWindow(GetDlgItem(settings.dialog, id), ready && compatible);
     }
@@ -93,6 +130,7 @@ void RefreshSettings(const WidthSettings& settings, bool initial, bool reloadSta
     }
     SetDlgItemTextW(settings.dialog, IDC_WIDTH_STATUS, notice ? notice : current);
     EnableActions(settings, compatible);
+    RedrawWidthSketches(settings.dialog);
 }
 
 unsigned int __stdcall RunSettingsCommand(void* context) noexcept {
@@ -181,7 +219,31 @@ INT_PTR CALLBACK WidthSettingsProc(HWND window, UINT message, WPARAM wParam, LPA
     auto* settings = reinterpret_cast<WidthSettings*>(GetWindowLongPtrW(window, DWLP_USER));
     if (!settings) return FALSE;
     switch (message) {
+        case WM_DRAWITEM:
+            for (const auto& choice : widthChoices) {
+                if (wParam == static_cast<WPARAM>(choice.sketch)) {
+                    DrawWidthSketch(window, *reinterpret_cast<const DRAWITEMSTRUCT*>(lParam), choice);
+                    return TRUE;
+                }
+            }
+            return FALSE;
         case WM_COMMAND:
+            if (HIWORD(wParam) == BN_CLICKED) {
+                for (const auto& choice : widthChoices) {
+                    if (LOWORD(wParam) == choice.control) {
+                        RedrawWidthSketches(window);
+                        return TRUE;
+                    }
+                    if (LOWORD(wParam) == choice.sketch) {
+                        const HWND radio = GetDlgItem(window, choice.control);
+                        if (IsWindowEnabled(radio)) {
+                            SetFocus(radio);
+                            SendMessageW(radio, BM_CLICK, 0, 0);
+                        }
+                        return TRUE;
+                    }
+                }
+            }
             if (LOWORD(wParam) == IDC_CANCEL_PREVIEW ||
                 (LOWORD(wParam) == IDCANCEL && settings->cancelPreview)) {
                 CancelPreview(*settings);
