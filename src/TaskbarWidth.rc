@@ -17,7 +17,7 @@ BEGIN
     AUTORADIOBUTTON "100", IDC_WIDTH_100, 24, 46, 90, 14
     AUTORADIOBUTTON "110", IDC_WIDTH_110, 122, 46, 90, 14
     AUTORADIOBUTTON "120", IDC_WIDTH_120, 220, 46, 90, 14
-    AUTOCHECKBOX  "Apply this size at sign-in", IDC_SIGN_IN, 14, 81, 261, 15, WS_GROUP | WS_TABSTOP
+    AUTOCHECKBOX  "Apply at sign-in and after Explorer restarts", IDC_SIGN_IN, 14, 81, 294, 15, WS_GROUP | WS_TABSTOP
     LTEXT         "Click Keep this size to save your choice.", -1, 26, 99, 254, 12
     LTEXT         "", IDC_WIDTH_STATUS, 14, 119, 304, 31
     DEFPUSHBUTTON "Preview", IDC_PREVIEW, 12, 158, 43, 21, WS_GROUP
@@ -28,8 +28,8 @@ BEGIN
 END
 
 1 VERSIONINFO
-FILEVERSION 0,2,0,0
-PRODUCTVERSION 0,2,0,0
+FILEVERSION 0,3,0,0
+PRODUCTVERSION 0,3,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -38,10 +38,10 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "FileDescription", "Simple Windows 11 TaskBar resize"
-            VALUE "FileVersion", "0.2.0"
+            VALUE "FileVersion", "0.3.0"
             VALUE "OriginalFilename", "TaskbarWidth.exe"
             VALUE "ProductName", "Simple Windows 11 TaskBar resize"
-            VALUE "ProductVersion", "0.2.0"
+            VALUE "ProductVersion", "0.3.0"
         END
     END
     BLOCK "VarFileInfo"

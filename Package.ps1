@@ -13,11 +13,20 @@ if (!(Test-Path -LiteralPath $app -PathType Leaf) -or !(Test-Path -LiteralPath $
     throw 'Run Build.cmd before packaging.'
 }
 
-$version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($app).ProductVersion
+$versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($app)
+$version = $versionInfo.ProductVersion
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'The executable must have a release version.' }
+$manifestPath = Join-Path $PSScriptRoot 'src\TaskbarWidth.manifest'
+$manifest = [xml](Get-Content -LiteralPath $manifestPath -Raw)
+$expectedZip = "TaskbarWidth-$version-x64.zip"
+if ($versionInfo.FileVersion -ne $version -or
+    $manifest.assembly.assemblyIdentity.version -ne "$version.0" -or
+    !(Select-String -LiteralPath $readme -SimpleMatch $expectedZip -Quiet)) {
+    throw 'The executable, manifest, and README download version must agree.'
+}
 
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
-$binaryZip = Join-Path $dist "TaskbarWidth-$version-x64.zip"
+$binaryZip = Join-Path $dist $expectedZip
 $sourceZip = Join-Path $dist "TaskbarWidth-$version-source.zip"
 $sourceFiles = @(
     '.gitignore',
@@ -26,6 +35,7 @@ $sourceFiles = @(
     'Package.ps1',
     'README.md',
     'src/ExplorerObserver.h',
+    'src/ExplorerRecovery.h',
     'src/NativeWidth.h',
     'src/Resource.h',
     'src/TaskbarWidth.cpp',

@@ -66,8 +66,8 @@ void RefreshSettings(const WidthSettings& settings, bool initial, bool reloadSta
             swprintf_s(current, L"Current width: Windows default (%ld DIP). ", labeledWidth);
         }
         wchar_t signIn[64]{};
-        if (saved) swprintf_s(signIn, L"At sign-in: %ld DIP.", saved);
-        else wcscpy_s(signIn, L"Apply at sign-in: Off.");
+        if (saved) swprintf_s(signIn, L"Saved for sign-in and recovery: %ld DIP.", saved);
+        else wcscpy_s(signIn, L"Sign-in and recovery: Off.");
         wcscat_s(current, signIn);
     } else if (qualifiedBuild) {
 #ifdef TASKBAR_SANDBOX_TEST

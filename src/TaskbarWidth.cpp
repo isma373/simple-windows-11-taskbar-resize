@@ -218,14 +218,26 @@ bool CheckWidthEnvironment() noexcept {
 
 #include "TaskbarWidthStartup.h"
 #include "WidthCommands.h"
+#include "ExplorerRecovery.h"
 #include "WidthSettings.h"
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     int argc = 0;
     wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     if (!argv) return 1;
-    const auto result = argc == 1 ? ShowWidthSettings(instance) :
-                                    RunWidthCommand(argc, argv, ConnectExplorerDiagnostics);
+    int result = 0;
+    if (argc == 1) {
+        result = ShowWidthSettings(instance);
+    } else if (argc == 3 && std::wcscmp(argv[1], L"startup") == 0 &&
+               IsWidthPreset(ParseWidthPreset(argv[2]))) {
+        result = RunRecovery(instance, argc, argv, 0);
+    } else if (argc == 3 && std::wcscmp(argv[1], L"watch") == 0) {
+        wchar_t* end = nullptr;
+        const DWORD owner = std::wcstoul(argv[2], &end, 10);
+        result = owner && !*end ? RunRecovery(instance, argc, argv, owner) : 2;
+    } else {
+        result = RunWidthCommand(argc, argv, ConnectExplorerDiagnostics);
+    }
     LocalFree(argv);
     return result;
 }

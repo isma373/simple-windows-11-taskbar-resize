@@ -42,7 +42,11 @@ struct CommandFeedback {
     void* context = nullptr;
     bool clearStartupOnApply = false;
     HANDLE cancelPreview = nullptr;
+    HANDLE recoveryOwner = nullptr;
+    bool commandBusy = false;
 };
+
+bool StartWidthRecovery(DWORD owner) noexcept;
 
 HWND FindCurrentOrLegacyController(DWORD owner) noexcept {
     if (const auto endpoint = FindWidthController(owner)) return endpoint;
@@ -62,6 +66,12 @@ int RunWidthCommand(int argc, wchar_t** argv, HRESULT (*connect)(DWORD),
         if (feedback) feedback->error = message;
         std::fprintf(stderr, "%ls\n", message);
         return code;
+    };
+    const auto remember = [&fail](LONG width, DWORD owner) {
+        if (!SaveStartupWidth(width)) return fail(L"The width was applied, but could not be saved for sign-in.");
+        if (!StartWidthRecovery(owner)) return fail(L"The width was saved, but recovery could not start.");
+        std::printf("Saved %ld DIP for sign-in and Explorer restart recovery.\n", width);
+        return 0;
     };
     constexpr wchar_t applyVerb[] = L"trial";
     constexpr char executable[] = "TaskbarWidth";
@@ -90,7 +100,8 @@ int RunWidthCommand(int argc, wchar_t** argv, HRESULT (*connect)(DWORD),
 
     HWND bar = nullptr;
     DWORD owner = 0;
-    if (startup) {
+    const HANDLE recoveryOwner = feedback ? feedback->recoveryOwner : nullptr;
+    if (startup && !recoveryOwner) {
         if (!CheckWidthEnvironment()) return 2;
         // Wait at most 20 seconds for Explorer and the work areas to settle.
         // Once ready, enter the normal apply path once.
@@ -106,9 +117,13 @@ int RunWidthCommand(int argc, wchar_t** argv, HRESULT (*connect)(DWORD),
     // Serialize commands for this user session. Each command exits when its work is complete.
     HANDLE mutex = CreateMutexW(nullptr, FALSE, L"Local\\TaskbarResize.SandboxWidthCommand");
     if (!mutex) return fail(L"Could not start the width command.");
-    const DWORD wait = WaitForSingleObject(mutex, 10000);
+    const DWORD wait = WaitForSingleObject(mutex, recoveryOwner ? 0 : 10000);
     if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED) {
         CloseHandle(mutex);
+        if (recoveryOwner && wait == WAIT_TIMEOUT) {
+            feedback->commandBusy = true;
+            return 1;
+        }
         return fail(L"Another width command is still running.");
     }
     struct ReleaseCommand {
@@ -122,7 +137,7 @@ int RunWidthCommand(int argc, wchar_t** argv, HRESULT (*connect)(DWORD),
         }
     } release{mutex};
 
-    if (startup && !StartupWidthStillSaved(width)) return 0;
+    if (startup && ReadStartupWidth(true) != width) return 0;
     const bool startupCleared = !restore || RemoveStartupShortcut();
     if (!startupCleared) std::puts("Could not remove the Taskbar Width Controller shortcut from your Startup folder.");
     if (!IsQualifiedEnvironment()) {
@@ -132,6 +147,8 @@ int RunWidthCommand(int argc, wchar_t** argv, HRESULT (*connect)(DWORD),
     if (!FindShellTaskbar(bar, owner)) {
         return fail(L"The taskbar is unavailable. Try again once Explorer is ready.");
     }
+    if (recoveryOwner && (GetProcessId(recoveryOwner) != owner ||
+                          WaitForSingleObject(recoveryOwner, 0) != WAIT_TIMEOUT)) return 0;
 #ifndef TASKBAR_SANDBOX_TEST
     if (!IsCurrentSessionExplorer(owner)) {
         return fail(L"Windows Explorer could not be verified.");
@@ -174,7 +191,7 @@ int RunWidthCommand(int argc, wchar_t** argv, HRESULT (*connect)(DWORD),
             const auto& first = geometry.bars[0];
             const LONG currentWidth = MulDiv(first.width, 96, first.dpi);
             if (IsWidthPreset(currentWidth) && geometry.Matches(currentWidth)) {
-                return RememberWidth(currentWidth);
+                return remember(currentWidth, owner);
             }
         }
         std::puts("There is no kept size to save. Choose a size first.");
@@ -234,6 +251,7 @@ int RunWidthCommand(int argc, wchar_t** argv, HRESULT (*connect)(DWORD),
     if (!restoreSignal.handle) {
         return fail(L"The preview timer is unavailable.");
     }
+    if (recoveryOwner && ReadStartupWidth(true) != width) return 0;
     const auto previewDeadline = GetTickCount64() + trialDurationMs;
     const auto applyResult = SendCommand(endpoint, owner,
                                         keep ? WidthCommand::keep : WidthCommand::apply, width);
@@ -247,11 +265,7 @@ int RunWidthCommand(int argc, wchar_t** argv, HRESULT (*connect)(DWORD),
     std::printf("Applied and verified %ld DIP.\n", width);
     if (geometry.count > 1) PrintWidthStatus(geometry, true);
     if (keep) {
-        if (rememberPreset) {
-            if (!SaveStartupWidth(width)) return fail(L"The width was applied, but could not be saved for sign-in.");
-            std::printf("Saved %ld DIP to apply automatically at sign-in.\n", width);
-            return 0;
-        }
+        if (rememberPreset) return remember(width, owner);
         if (feedback && feedback->clearStartupOnApply && !RemoveStartupShortcut()) {
             return fail(L"The width was applied, but the sign-in shortcut could not be removed.");
         }

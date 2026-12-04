@@ -66,35 +66,19 @@ bool SaveStartupWidth(LONG width) noexcept {
     return false;
 }
 
-bool StartupWidthStillSaved(LONG width) noexcept {
-    StartupLink shortcut;
-    wchar_t executable[MAX_PATH]{};
-    wchar_t arguments[24]{};
-    wchar_t expected[24]{};
-    return shortcut.Open() && SUCCEEDED(shortcut.file->Load(shortcut.path, STGM_READ)) &&
-           shortcut.link->GetPath(executable, ARRAYSIZE(executable), nullptr, SLGP_RAWPATH) == S_OK &&
-           _wcsicmp(executable, shortcut.executable) == 0 &&
-           SUCCEEDED(shortcut.link->GetArguments(arguments, ARRAYSIZE(arguments))) &&
-           swprintf_s(expected, L"startup %ld", width) > 0 &&
-           std::wcscmp(arguments, expected) == 0;
-}
-
-LONG ReadStartupWidth() noexcept {
+LONG ReadStartupWidth(bool requireThisExecutable = false) noexcept {
     StartupLink shortcut;
     wchar_t arguments[24]{};
     constexpr wchar_t prefix[] = L"startup ";
     if (!shortcut.Open() || FAILED(shortcut.file->Load(shortcut.path, STGM_READ)) ||
         FAILED(shortcut.link->GetArguments(arguments, ARRAYSIZE(arguments))) ||
         std::wcsncmp(arguments, prefix, ARRAYSIZE(prefix) - 1) != 0) return 0;
+    if (requireThisExecutable) {
+        wchar_t target[MAX_PATH]{};
+        if (shortcut.link->GetPath(target, ARRAYSIZE(target), nullptr, SLGP_RAWPATH) != S_OK ||
+            _wcsicmp(target, shortcut.executable) != 0) return 0;
+    }
     return ParseWidthPreset(arguments + ARRAYSIZE(prefix) - 1);
 }
 
-int RememberWidth(LONG width) noexcept {
-    if (!SaveStartupWidth(width)) {
-        std::puts("Could not save the sign-in shortcut. Your current width is still active.");
-        return 1;
-    }
-    std::printf("Saved %ld DIP to apply automatically at sign-in.\n", width);
-    return 0;
-}
 }
