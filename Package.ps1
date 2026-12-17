@@ -40,6 +40,7 @@ $sourceFiles = @(
     'src/ExplorerRecovery.h',
     'src/NativeWidth.h',
     'src/Resource.h',
+    'src/TaskbarCompatibility.h',
     'src/TaskbarWidth.cpp',
     'src/TaskbarWidth.ico',
     'src/TaskbarWidth.manifest',

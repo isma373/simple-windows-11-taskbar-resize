@@ -42,7 +42,7 @@ if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /EHsc /O2 /MT /W4 %flags% ^
     /Fo:"%output%\obj\App.obj" /Fe:"%output%\TaskbarWidth.exe" ^
     "%source%\TaskbarWidth.cpp" "%output%\obj\TaskbarWidth.res" ^
-    /link /SUBSYSTEM:WINDOWS /MANIFEST:NO user32.lib advapi32.lib uuid.lib ole32.lib shell32.lib
+    /link /SUBSYSTEM:WINDOWS /MANIFEST:NO user32.lib advapi32.lib uuid.lib ole32.lib shell32.lib crypt32.lib
 exit /b %errorlevel%
 
 :missing
