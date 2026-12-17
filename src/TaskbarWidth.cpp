@@ -2,6 +2,7 @@
 #include <Windows.h>
 #include <OCIdl.h>
 #include <inspectable.h>
+#include <tlhelp32.h>
 #include <xamlom.h>
 #include <wrl/client.h>
 
@@ -10,6 +11,7 @@
 #include <new>
 
 #include "TaskbarWidthPresets.h"
+#include "TaskbarCompatibility.h"
 #include "WidthProtocol.h"
 #include "WidthGeometry.h"
 
@@ -21,11 +23,8 @@ namespace {
 constexpr GUID probeClass = {0x978eeea5, 0x261d, 0x4524,
                              {0x87, 0x0d, 0x73, 0x33, 0x4e, 0x41, 0x14, 0x49}};
 
-bool IsQualifiedEnvironment() {
-#ifndef TASKBAR_SANDBOX_TEST
-    constexpr wchar_t expectedBuild[] = L"26300";
-#else
-    constexpr wchar_t expectedBuild[] = L"26100";
+bool IsSupportedHost() noexcept {
+#ifdef TASKBAR_SANDBOX_TEST
     wchar_t user[128]{};
     DWORD size = ARRAYSIZE(user);
     if (!GetUserNameW(user, &size) || _wcsicmp(user, L"WDAGUtilityAccount") != 0) {
@@ -33,17 +32,10 @@ bool IsQualifiedEnvironment() {
     }
 #endif
 
-    constexpr wchar_t versionKey[] = L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion";
-    wchar_t build[16]{};
-    DWORD buildSize = sizeof(build);
-    DWORD revision = 0;
-    DWORD revisionSize = sizeof(revision);
-    return RegGetValueW(HKEY_LOCAL_MACHINE, versionKey, L"CurrentBuildNumber",
-                        RRF_RT_REG_SZ, nullptr, build, &buildSize) == ERROR_SUCCESS &&
-           std::wcscmp(build, expectedBuild) == 0 &&
-           RegGetValueW(HKEY_LOCAL_MACHINE, versionKey, L"UBR",
-                        RRF_RT_REG_DWORD, nullptr, &revision, &revisionSize) == ERROR_SUCCESS &&
-           revision == 10075;
+    USHORT processMachine = 0;
+    USHORT nativeMachine = 0;
+    return IsWow64Process2(GetCurrentProcess(), &processMachine, &nativeMachine) &&
+           nativeMachine == IMAGE_FILE_MACHINE_AMD64;
 }
 
 #ifndef TASKBAR_SANDBOX_TEST
@@ -157,7 +149,7 @@ STDAPI DllGetClassObject(
     *object = nullptr;
     DWORD shellProcess = 0;
     GetWindowThreadProcessId(GetShellWindow(), &shellProcess);
-    if (clsid != probeClass || shellProcess != GetCurrentProcessId() || !IsQualifiedEnvironment()) {
+    if (clsid != probeClass || shellProcess != GetCurrentProcessId() || !IsSupportedHost()) {
         return CLASS_E_CLASSNOTAVAILABLE;
     }
 #ifndef TASKBAR_SANDBOX_TEST
@@ -204,16 +196,27 @@ bool FindShellTaskbar(HWND& bar, DWORD& shellProcess) noexcept {
            GetWindowThreadProcessId(bar, &taskbarProcess) && taskbarProcess == shellProcess;
 }
 
-bool CheckWidthEnvironment() noexcept {
-    if (!IsQualifiedEnvironment()) {
-#ifndef TASKBAR_SANDBOX_TEST
-        std::puts("Skipped outside the qualified Windows desktop build.");
-#else
-        std::puts("Skipped outside the qualified Windows Sandbox guest.");
-#endif
+bool HasQualifiedTaskbar(DWORD shellProcess) noexcept {
+    using namespace Microsoft::WRL::Wrappers;
+    // Explorer can load or unload modules during a snapshot. Limit retries to this call.
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, shellProcess);
+        if (snapshot == INVALID_HANDLE_VALUE) {
+            if (GetLastError() == ERROR_BAD_LENGTH) continue;
+            return false;
+        }
+        HandleT<HandleTraits::HANDLETraits> modules(snapshot);
+        MODULEENTRY32W module{};
+        module.dwSize = sizeof(module);
+        for (BOOL found = Module32FirstW(modules.Get(), &module); found;
+             found = Module32NextW(modules.Get(), &module)) {
+            if (_wcsicmp(module.szModule, taskbarModuleName) == 0) {
+                return MatchesQualifiedTaskbarFile(module.szExePath);
+            }
+        }
         return false;
     }
-    return true;
+    return false;
 }
 
 #include "TaskbarWidthStartup.h"

@@ -88,10 +88,14 @@ void RefreshSettings(const WidthSettings& settings, bool initial, bool reloadSta
     HWND bar = nullptr;
     DWORD owner = 0;
     TaskbarGeometry layout{};
-    const bool qualifiedBuild = IsQualifiedEnvironment();
-    const bool shellFound = qualifiedBuild && FindShellTaskbar(bar, owner);
-    const auto endpoint = shellFound ? FindCurrentOrLegacyController(owner) : nullptr;
-    const bool compatible = shellFound && ReadTaskbarGeometry(bar, owner, layout) &&
+    const bool supportedHost = IsSupportedHost();
+    bool shellFound = supportedHost && FindShellTaskbar(bar, owner);
+#ifndef TASKBAR_SANDBOX_TEST
+    shellFound = shellFound && IsCurrentSessionExplorer(owner);
+#endif
+    const bool qualifiedTaskbar = shellFound && HasQualifiedTaskbar(owner);
+    const auto endpoint = qualifiedTaskbar ? FindCurrentOrLegacyController(owner) : nullptr;
+    const bool compatible = qualifiedTaskbar && ReadTaskbarGeometry(bar, owner, layout) &&
                             IsCompatibleLayout(layout, endpoint);
     if (compatible) {
         const auto& first = layout.bars[0];
@@ -106,17 +110,19 @@ void RefreshSettings(const WidthSettings& settings, bool initial, bool reloadSta
         if (saved) swprintf_s(signIn, L"Saved for sign-in and recovery: %ld DIP.", saved);
         else wcscpy_s(signIn, L"Sign-in and recovery: Off.");
         wcscat_s(current, signIn);
-    } else if (qualifiedBuild) {
+    } else if (qualifiedTaskbar) {
 #ifdef TASKBAR_SANDBOX_TEST
         wcscpy_s(current, L"A compatible left-side taskbar could not be found.");
 #else
         wcscpy_s(current, L"Two native left-side taskbars with labels are required.");
 #endif
+    } else if (supportedHost) {
+        wcscpy_s(current, L"The app could not verify this Windows taskbar. Resizing is disabled.");
     } else {
 #ifdef TASKBAR_SANDBOX_TEST
-        wcscpy_s(current, L"This test build needs the qualified Windows Sandbox guest.");
+        wcscpy_s(current, L"This test build needs an x64 Windows Sandbox guest.");
 #else
-        wcscpy_s(current, L"This preview supports Windows 11 x64 build 26300.10075.");
+        wcscpy_s(current, L"This app requires x64 Windows.");
 #endif
     }
     if (initial) {

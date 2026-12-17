@@ -102,7 +102,7 @@ int RunWidthCommand(int argc, wchar_t** argv, HRESULT (*connect)(DWORD),
     DWORD owner = 0;
     const HANDLE recoveryOwner = feedback ? feedback->recoveryOwner : nullptr;
     if (startup && !recoveryOwner) {
-        if (!CheckWidthEnvironment()) return 2;
+        if (!IsSupportedHost()) return 2;
         // Wait at most 20 seconds for Explorer and the work areas to settle.
         // Once ready, enter the normal apply path once.
         bool ready = false;
@@ -140,15 +140,18 @@ int RunWidthCommand(int argc, wchar_t** argv, HRESULT (*connect)(DWORD),
     if (startup && ReadStartupWidth(true) != width) return 0;
     const bool startupCleared = !restore || RemoveStartupShortcut();
     if (!startupCleared) std::puts("Could not remove the Taskbar Width Controller shortcut from your Startup folder.");
-    if (!IsQualifiedEnvironment()) {
+    if (!IsSupportedHost()) {
         if (restore && startupCleared) return 0;
-        return fail(L"This Windows build is not supported.", 2);
+        return fail(L"This app requires a supported x64 Windows environment.", 2);
     }
     if (!FindShellTaskbar(bar, owner)) {
         return fail(L"The taskbar is unavailable. Try again once Explorer is ready.");
     }
     if (recoveryOwner && (GetProcessId(recoveryOwner) != owner ||
                           WaitForSingleObject(recoveryOwner, 0) != WAIT_TIMEOUT)) return 0;
+    if (!restore && !HasQualifiedTaskbar(owner)) {
+        return fail(L"The app could not verify this Windows taskbar. Resizing is disabled.", 2);
+    }
 #ifndef TASKBAR_SANDBOX_TEST
     if (!IsCurrentSessionExplorer(owner)) {
         return fail(L"Windows Explorer could not be verified.");

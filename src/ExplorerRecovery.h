@@ -224,7 +224,7 @@ private:
 };
 
 int RunRecovery(HINSTANCE instance, int argc, wchar_t** argv, DWORD appliedOwner) noexcept {
-    if (!CheckWidthEnvironment() || !ReadStartupWidth(true)) return 0;
+    if (!IsSupportedHost() || !ReadStartupWidth(true)) return 0;
     RecoveryHandle mutex(CreateMutexW(nullptr, FALSE, recoveryMutex));
     if (!mutex.IsValid()) return 1;
     const DWORD wait = WaitForSingleObject(mutex.Get(), appliedOwner ? 5000 : 0);
